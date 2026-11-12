@@ -81,10 +81,10 @@ echo "▸ version $VERSION (build $BUILD_NUMBER)"
 /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" "$ROOT/Resources/Info.plist"
 
 if [[ $NOTARIZE == 1 ]]; then
-    RELEASE=1 "$ROOT/Scripts/bundle.sh"
+    UNIVERSAL=1 RELEASE=1 "$ROOT/Scripts/bundle.sh"
 else
     # No RELEASE=1: bundle.sh falls back to the stable self-signed identity.
-    "$ROOT/Scripts/bundle.sh"
+    UNIVERSAL=1 "$ROOT/Scripts/bundle.sh"
 fi
 
 rm -rf "$DIST"

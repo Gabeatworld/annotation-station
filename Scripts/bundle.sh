@@ -47,9 +47,17 @@ fi
 [[ "$IDENTITY" == Developer\ ID\ Application:* ]] && HARDENED=1
 
 # --- build ------------------------------------------------------------------------------
-echo "▸ swift build -c $CONFIG"
-swift build -c "$CONFIG" 2>&1 | grep -vE '^\s*$' || true
-BIN_DIR="$(swift build -c "$CONFIG" --show-bin-path)"
+# UNIVERSAL=1 builds for both architectures. Releases use it: a Mac-to-Mac handoff has no idea
+# what the other machine is, and an arm64-only app simply refuses to launch on an Intel Mac.
+# Dev builds stay single-arch, which is roughly twice as fast.
+ARCH_FLAGS=()
+[[ "${UNIVERSAL:-0}" == "1" ]] && ARCH_FLAGS=(--arch arm64 --arch x86_64)
+# bash 3.2 treats "${a[@]}" on an empty array as unset under `set -u`; this idiom survives it.
+EXPAND=(${ARCH_FLAGS[@]+"${ARCH_FLAGS[@]}"})
+
+echo "▸ swift build -c $CONFIG${ARCH_FLAGS:+ (universal)}"
+swift build -c "$CONFIG" ${EXPAND[@]+"${EXPAND[@]}"} 2>&1 | grep -vE '^\s*$' || true
+BIN_DIR="$(swift build -c "$CONFIG" ${EXPAND[@]+"${EXPAND[@]}"} --show-bin-path)"
 BIN="$BIN_DIR/$APP_NAME"
 [[ -x "$BIN" ]] || { echo "build failed: $BIN not found" >&2; exit 1; }
 
