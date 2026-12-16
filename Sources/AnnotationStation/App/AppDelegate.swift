@@ -486,10 +486,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, OverlayViewDelegate {
             Log.info("paste target: \(target.bundleIdentifier ?? "?")")
             AutoPaste.paste(into: target) { [weak self] outcome in
                 switch outcome {
-                case .pasted(let name):
-                    Log.info("pasted into \(name)")
+                case .sentPaste(let name):
+                    // "sent", not "pasted": we posted ⌘V and cannot see what the app did with it.
+                    Log.info("⌘V sent to \(name)")
                     NSSound(named: "Pop")?.play()
-                    Toast.show("Pasted into \(name)", symbol: "paperplane.fill")
+                    Toast.show("Sent to \(name) · ⌘V if it didn't land", symbol: "paperplane.fill")
                 case .copiedOnly(let reason):
                     Log.info("copied only: \(reason)")
                     NSSound(named: "Tink")?.play()

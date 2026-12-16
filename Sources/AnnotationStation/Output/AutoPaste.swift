@@ -45,7 +45,9 @@ enum AutoPaste {
     }
 
     enum Outcome {
-        case pasted(String)
+        /// ⌘V was posted to this app. Whether it acted on it is not observable from here — the
+        /// old name for this case was `pasted`, which read as confirmation it never was.
+        case sentPaste(String)
         case copiedOnly(reason: String)
     }
 
@@ -69,10 +71,11 @@ enum AutoPaste {
                 completion(.copiedOnly(reason: "\(name) did not become active"))
                 return
             }
-            // Small settle so the target's key window is ready for input.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            // Settle so the target's key window is ready for input. Electron needs noticeably
+            // longer than a Cocoa app to focus its web contents after activating.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
                 if postCommandV() {
-                    completion(.pasted(name))
+                    completion(.sentPaste(name))
                 } else {
                     completion(.copiedOnly(reason: "could not synthesize ⌘V"))
                 }
@@ -88,15 +91,33 @@ enum AutoPaste {
         }
     }
 
+    /// Posts ⌘V as four events, the way a keyboard does: Command down, V down, V up, Command up.
+    ///
+    /// Setting `.maskCommand` on the V events alone is enough for a native Cocoa app — Claude
+    /// Desktop and Ghostty both took it — but not for a Chromium one. Chromium tracks modifier
+    /// state from real flagsChanged events, so without a Command key event of its own it sees a
+    /// bare "v" and types the letter, or ignores it. Electron apps are Chromium.
+    ///
+    /// Returns whether the events were *posted*. Nothing here can confirm the target acted on
+    /// them; only the user can see that.
     private static func postCommandV() -> Bool {
         guard let source = CGEventSource(stateID: .combinedSessionState),
-              let down = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(kVK_ANSI_V), keyDown: true),
-              let up = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(kVK_ANSI_V), keyDown: false)
+              let commandDown = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(kVK_Command), keyDown: true),
+              let vDown = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(kVK_ANSI_V), keyDown: true),
+              let vUp = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(kVK_ANSI_V), keyDown: false),
+              let commandUp = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(kVK_Command), keyDown: false)
         else { return false }
-        down.flags = .maskCommand
-        up.flags = .maskCommand
-        down.post(tap: .cghidEventTap)
-        up.post(tap: .cghidEventTap)
+
+        commandDown.flags = .maskCommand
+        vDown.flags = .maskCommand
+        vUp.flags = .maskCommand
+        commandUp.flags = []
+
+        for event in [commandDown, vDown, vUp, commandUp] {
+            event.post(tap: .cghidEventTap)
+            // Chromium drops a chord delivered in one batch; a frame between events is enough.
+            usleep(12_000)
+        }
         return true
     }
 }
