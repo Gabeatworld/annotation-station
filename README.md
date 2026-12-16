@@ -74,8 +74,10 @@ on another machine — gets nothing from a path. For those, put the images on th
 defaults write com.gabe.annotation-station attachImages -bool true
 ```
 
-Paste then carries the annotated PNGs as files. The paths stay in the text, harmless to a target
-that ignores them.
+This applies only to **copy-only** sends, where no known target was found and the paste is headed
+somewhere the app cannot see. When Send is pasting into a known target it stays text-only on
+purpose: those agents are on this Mac and open the files themselves, and a clipboard carrying
+both text and files makes some apps take the files and drop the prompt entirely.
 
 ## Hands-free notes
 

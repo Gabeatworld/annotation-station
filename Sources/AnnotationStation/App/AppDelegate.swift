@@ -438,8 +438,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, OverlayViewDelegate {
             case .success(let delivery):
                 switch delivery.mode {
                 case .llm:
-                    // Paths alone are useless to anything that cannot read this Mac's disk.
-                    if AutoPaste.attachesImages {
+                    // Images only when nothing on this Mac is going to read the paths. A known
+                    // paste target is an agent right here: it opens the files itself, and a
+                    // clipboard carrying text *and* files makes some of them take the files and
+                    // drop the prompt. With no target we are copy-only — the paste is headed
+                    // somewhere we cannot see, quite possibly off this machine, where a path is
+                    // worth nothing and the images have to travel themselves.
+                    if AutoPaste.attachesImages, pasteTargets.currentTarget() == nil {
                         Clipboard.copy(delivery.text, attaching: delivery.images)
                     } else {
                         Clipboard.copy(delivery.text)

@@ -33,13 +33,14 @@ enum AutoPaste {
 
     static var knownTargets: Set<String> { Set(knownTargetsByPriority) }
 
-    /// Attach the annotated PNGs to the clipboard alongside the prompt.
-    ///
-    /// The prompt carries absolute paths, which is the fast path for an agent running on this
-    /// Mac — it reads the files directly. Anything that cannot reach the local disk gets nothing
-    /// from a path, so for those the images have to ride the clipboard instead:
+    /// Attach the annotated PNGs to the clipboard alongside the prompt, for sends that are
+    /// copy-only — where no known target is going to read the paths off this disk.
     ///
     ///     defaults write com.gabe.annotation-station attachImages -bool true
+    ///
+    /// It deliberately does not apply when Send is pasting into a known target. Those are agents
+    /// on this Mac that open the files themselves, and a clipboard carrying both text and files
+    /// makes some apps take the files and drop the prompt.
     static var attachesImages: Bool {
         UserDefaults.standard.bool(forKey: "attachImages")
     }
