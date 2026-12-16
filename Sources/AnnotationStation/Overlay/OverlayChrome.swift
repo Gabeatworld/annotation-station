@@ -75,14 +75,13 @@ final class OverlayTitleBar: HUDPanelView {
     }
 }
 
-/// Bottom toolbar: tool picker plus the four ways out of the overlay. Buttons carry no key
+/// Bottom toolbar: tool picker plus the three ways out of the overlay. Buttons carry no key
 /// equivalents on purpose (they would steal ⏎/⎋ from the note field); the overlay's keyDown
 /// handles keys and the buttons call the same actions.
 final class OverlayToolbar: HUDPanelView {
     var onTool: ((OverlayView.Tool) -> Void)?
     var onDiscard: (() -> Void)?
     var onNext: (() -> Void)?
-    var onCompose: (() -> Void)?
     var onSend: (() -> Void)?
     var onMode: ((CaptureMode) -> Void)?
 
@@ -117,13 +116,9 @@ final class OverlayToolbar: HUDPanelView {
         discard.toolTip = "Discard this screen (⎋). ⌘⎋ discards the whole session."
         let next = makeButton("Next Screen", symbol: "plus.rectangle.on.rectangle", key: "N", action: #selector(nextTapped))
         next.toolTip = "Save this screen, hide the overlay, go annotate another screen (N or ⌘⇧A)"
-        let compose = makeButton("Compose", symbol: "text.bubble", key: "⏎", action: #selector(composeTapped))
-        compose.toolTip = "Add an overall instruction, then send (⏎)"
-        configureButton(send, title: "Send", symbol: "paperplane.fill", key: "⌘⏎", action: #selector(sendTapped), prominent: true)
+        configureButton(send, title: "Send", symbol: "paperplane.fill", key: "⏎", action: #selector(sendTapped), prominent: true)
 
-        // Where Send goes, decided here rather than in the compose panel — ⌘⏎ sends straight
-        // from the overlay without ever opening compose, so the choice has to live where the
-        // send button is. Built like the Box/Arrow picker so the two reads as one control set.
+        // Where Send goes. Built like the Box/Arrow picker so the two read as one control set.
         modePicker.segmentCount = CaptureMode.pickerOrder.count
         for (index, mode) in CaptureMode.pickerOrder.enumerated() {
             modePicker.setImage(NSImage(systemSymbolName: mode.symbolName, accessibilityDescription: mode.title), forSegment: index)
@@ -145,13 +140,13 @@ final class OverlayToolbar: HUDPanelView {
         modeSeparator.translatesAutoresizingMaskIntoConstraints = false
         modeSeparator.heightAnchor.constraint(equalToConstant: 22).isActive = true
 
-        let row = NSStackView(views: [segmented, keys, separator, discard, next, compose, modeSeparator, modePicker, send])
+        let row = NSStackView(views: [segmented, keys, separator, discard, next, modeSeparator, modePicker, send])
         row.orientation = .horizontal
         row.spacing = 10
         row.setCustomSpacing(6, after: segmented)
         row.setCustomSpacing(14, after: keys)
         row.setCustomSpacing(14, after: separator)
-        row.setCustomSpacing(14, after: compose)
+        row.setCustomSpacing(14, after: next)
         row.setCustomSpacing(14, after: modePicker)
         // Padding lives here, not on the column: the column is as wide as its widest child, so
         // insets declared out there are not part of the row's fitting width and the end
@@ -183,13 +178,13 @@ final class OverlayToolbar: HUDPanelView {
         modePicker.selectedSegment = CaptureMode.pickerOrder.firstIndex(of: mode) ?? 0
         switch mode {
         case .llm:
-            configureButton(send, title: "Send", symbol: "paperplane.fill", key: "⌘⏎", action: #selector(sendTapped), prominent: true)
-            send.toolTip = "Copy the prompt and paste it into Claude Desktop or Ghostty (⌘⏎)"
+            configureButton(send, title: "Send", symbol: "paperplane.fill", key: "⏎", action: #selector(sendTapped), prominent: true)
+            send.toolTip = "Copy the prompt and paste it into your agent (⏎)"
         case .website:
             // "Copy", not "Send": nothing leaves the machine, it goes on the clipboard for you
             // to paste. Matches the hub's own Copy Feedback button.
-            configureButton(send, title: "Copy Feedback", symbol: "doc.on.doc.fill", key: "⌘⏎", action: #selector(sendTapped), prominent: true)
-            send.toolTip = "Write feedback.md with the page and browser details, and copy it with the annotated images (⌘⏎)"
+            configureButton(send, title: "Copy Feedback", symbol: "doc.on.doc.fill", key: "⏎", action: #selector(sendTapped), prominent: true)
+            send.toolTip = "Write feedback.md with the page and browser details, and copy it with the annotated images (⏎)"
         }
         // "Copy Feedback" is wider than "Send", so the HUD has to re-fit around it.
         refit()
@@ -239,6 +234,5 @@ final class OverlayToolbar: HUDPanelView {
 
     @objc private func discardTapped() { onDiscard?() }
     @objc private func nextTapped() { onNext?() }
-    @objc private func composeTapped() { onCompose?() }
     @objc private func sendTapped() { onSend?() }
 }

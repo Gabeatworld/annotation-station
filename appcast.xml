@@ -1,0 +1,14 @@
+<?xml version="1.0" standalone="yes"?>
+<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+    <channel>
+        <title>AnnotationStation</title>
+        <item>
+            <title>0.2.0</title>
+            <pubDate>Thu, 12 Nov 2026 16:52:30 -0700</pubDate>
+            <sparkle:version>20</sparkle:version>
+            <sparkle:shortVersionString>0.2.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <enclosure url="https://github.com/Gabeatworld/annotation-station/releases/download/v0.2.0/AnnotationStation-0.2.0.zip" length="1753951" type="application/octet-stream" sparkle:edSignature="RQYQmKTVp3eLQgh/nvx4TpKf6EDgdqLZiG+go6FUCXnhwccZQ3c6sR792PpVVc050m7Ad8vcmg8HSNmeWJdeCw=="/>
+        </item>
+    </channel>
+</rss>

@@ -8,12 +8,41 @@ import Carbon
 /// overlay is the thing being annotated (a browser, Figma…), not the agent. So the target is
 /// the most recently used *running* known target, wherever it is (other window, other display).
 enum AutoPaste {
-    /// Priority order when none of them has been used recently.
-    static let knownTargetsByPriority: [String] = [
+    /// Where Send pastes, in priority order when none has been used recently.
+    ///
+    /// Configurable rather than hardcoded, because the terminal people live in changes:
+    ///
+    ///     defaults write com.gabe.annotation-station pasteTargets -array \
+    ///         com.anthropic.claudefordesktop com.mitchellh.ghostty com.github.Electron
+    ///
+    /// Find an app's id with `osascript -e 'id of app "Name"'`. Note that an Electron app run
+    /// unpackaged from source reports `com.github.Electron`, which every other unpackaged
+    /// Electron app on the machine reports too — adding it points Send at whichever of them was
+    /// frontmost last, so only do it if that is a trade you want.
+    static let defaultTargetsByPriority: [String] = [
         "com.anthropic.claudefordesktop",   // Claude Desktop (Code tab)
         "com.mitchellh.ghostty",            // Ghostty
     ]
-    static let knownTargets: Set<String> = Set(knownTargetsByPriority)
+
+    static var knownTargetsByPriority: [String] {
+        let configured = (UserDefaults.standard.stringArray(forKey: "pasteTargets") ?? [])
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+        return configured.isEmpty ? defaultTargetsByPriority : configured
+    }
+
+    static var knownTargets: Set<String> { Set(knownTargetsByPriority) }
+
+    /// Attach the annotated PNGs to the clipboard alongside the prompt.
+    ///
+    /// The prompt carries absolute paths, which is the fast path for an agent running on this
+    /// Mac — it reads the files directly. Anything that cannot reach the local disk gets nothing
+    /// from a path, so for those the images have to ride the clipboard instead:
+    ///
+    ///     defaults write com.gabe.annotation-station attachImages -bool true
+    static var attachesImages: Bool {
+        UserDefaults.standard.bool(forKey: "attachImages")
+    }
 
     enum Outcome {
         case pasted(String)

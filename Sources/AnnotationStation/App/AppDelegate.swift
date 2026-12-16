@@ -2,13 +2,12 @@ import AppKit
 import Carbon
 
 /// Wires everything and owns the state machine from PLAN.md §5:
-/// `idle → capturing → annotating(k) → [next] → idle-with-open-session → … → composing → sending → idle`.
+/// `idle → capturing → annotating(k) → [next] → idle-with-open-session → … → sending → idle`.
 final class AppDelegate: NSObject, NSApplicationDelegate, OverlayViewDelegate {
     enum State: Equatable {
         case idle                       // with or without an open session (see store.isOpen)
         case capturing
         case annotating(screenIndex: Int)
-        case composing
         case sending
     }
 
@@ -30,10 +29,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, OverlayViewDelegate {
         hub.onCopyFeedback = { [weak self] url in self?.recopyFeedback(from: url) }
         return hub
     }()
-    private var composePanel: ComposePanel?
     /// The app to hand focus (and the paste) back to. Captured before we activate ourselves.
     private var previousApp: NSRunningApplication?
-    private var composeReturnsToOverlay = false
     /// Browser probes still in flight, and what to run once they all land (see `send`).
     private var pendingProbes = 0
     private var probeWaiters: [() -> Void] = []
@@ -130,10 +127,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, OverlayViewDelegate {
             hub.openNewestSession()
         case "next":
             nextScreen()
-        case "compose":
-            if case .annotating = state, let window = overlayWindow {
-                overlayDidRequestCompose(window.overlayView)
-            }
         case "send":
             if case .annotating = state {
                 destroyOverlay()
@@ -175,20 +168,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, OverlayViewDelegate {
         switch state {
         case .idle: startCapture()
         case .annotating: nextScreen()
-        case .capturing, .composing, .sending: Log.info("capture ignored while \(state)")
+        case .capturing, .sending: Log.info("capture ignored while \(state)")
         }
     }
 
-    /// ⌘⇧⏎: open compose from anywhere; while annotating it's the same as ⏎.
+    /// ⌘⇧⏎: send the open session.
     private func sendHotKey() {
         switch state {
         case .idle:
             guard store.isOpen else { Log.info("send ignored: no open session"); return }
             rememberFrontmost()
-            openCompose(returnToOverlay: false)
+            send()
         case .annotating:
-            overlayDidRequestCompose(overlayWindow!.overlayView)
-        case .capturing, .composing, .sending:
+            overlayDidRequestSendNow(overlayWindow!.overlayView)
+        case .capturing, .sending:
             Log.info("send ignored while \(state)")
         }
     }
@@ -324,12 +317,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, OverlayViewDelegate {
         refreshStatus()
     }
 
-    func overlayDidRequestCompose(_ view: OverlayView) {
-        guard case .annotating = state else { return }
-        hideOverlay()
-        openCompose(returnToOverlay: true)
-    }
-
     func overlayDidRequestSendNow(_ view: OverlayView) {
         guard case .annotating = state else { return }
         destroyOverlay()
@@ -431,40 +418,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, OverlayViewDelegate {
         }
     }
 
-    // MARK: - Compose
-
-    private func openCompose(returnToOverlay: Bool) {
-        guard let session = store.session else { return }
-        let screen = overlayWindow?.targetScreen ?? ScreenCapturer.screenUnderCursor() ?? NSScreen.main!
-        let previousState = state
-        state = .composing
-        composeReturnsToOverlay = returnToOverlay
-
-        let panel = ComposePanel(session: session, on: screen)
-        panel.onSend = { [weak self] mode, instruction, notes in
-            guard let self else { return }
-            store.setMode(mode)
-            store.setInstruction(instruction)
-            for (id, note) in notes { store.setNote(markID: id, note: note) }
-            composePanel = nil
-            destroyOverlay()
-            send()
-        }
-        panel.onCancel = { [weak self] in
-            guard let self else { return }
-            composePanel = nil
-            if composeReturnsToOverlay, let window = overlayWindow, case .annotating = previousState {
-                state = previousState
-                window.present()
-            } else {
-                state = .idle
-                restoreFocus()
-            }
-        }
-        composePanel = panel
-        panel.present()
-    }
-
     // MARK: - Send
 
     private func send() {
@@ -484,7 +437,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, OverlayViewDelegate {
             switch result {
             case .success(let delivery):
                 switch delivery.mode {
-                case .llm: Clipboard.copy(delivery.text)
+                case .llm:
+                    // Paths alone are useless to anything that cannot read this Mac's disk.
+                    if AutoPaste.attachesImages {
+                        Clipboard.copy(delivery.text, attaching: delivery.images)
+                    } else {
+                        Clipboard.copy(delivery.text)
+                    }
                 case .website: Clipboard.copy(delivery.text, attaching: delivery.images)
                 }
                 Log.info("\(delivery.mode.rawValue) document on clipboard (\(delivery.text.count) chars) \(SessionStore.ms(since: t0)) ms after send")

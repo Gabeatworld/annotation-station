@@ -51,6 +51,32 @@ showing a permission that is on but not working:
 tccutil reset ScreenCapture com.gabe.annotation-station
 ```
 
+## Where Send pastes
+
+Send pastes into Claude Desktop or Ghostty — whichever you used most recently. To point it
+somewhere else:
+
+```bash
+defaults write com.gabe.annotation-station pasteTargets -array \
+    com.anthropic.claudefordesktop com.mitchellh.ghostty com.github.Electron
+```
+
+Find an app's id with `osascript -e 'id of app "Name"'`. One catch: an Electron app run
+unpackaged from source reports `com.github.Electron`, and so does every other unpackaged
+Electron app on the machine — adding it points Send at whichever of those was frontmost last.
+
+The prompt refers to the screenshots by absolute path, which is the fast path for an agent
+running on this Mac: it reads the files straight off disk, and the text costs almost nothing.
+Anything that *cannot* reach this disk — a Claude in a browser tab, a sandboxed agent, anything
+on another machine — gets nothing from a path. For those, put the images on the clipboard too:
+
+```bash
+defaults write com.gabe.annotation-station attachImages -bool true
+```
+
+Paste then carries the annotated PNGs as files. The paths stay in the text, harmless to a target
+that ignores them.
+
 ## Hands-free notes
 
 Opening a note can start your dictation app recording, and ⏎ can stop it and wait for the
@@ -77,7 +103,7 @@ Accessibility permission it already holds.
 
 ## Dictation, copy and paste
 
-⌘X / ⌘C / ⌘V / ⌘A work in note fields and the compose panel, and so does any dictation tool that
+⌘X / ⌘C / ⌘V / ⌘A work in note fields, and so does any dictation tool that
 inserts its transcript by pasting — VoiceInk among them.
 
 That needs saying because it is not free. macOS dispatches the standard editing commands through
@@ -111,7 +137,7 @@ defaults write com.gabe.annotation-station websiteContext -bool false
 | Key | Does |
 |---|---|
 | `⌘⇧A` | capture the screen under the cursor — or, while annotating, save this screen and go find the next one |
-| `⌘⇧⏎` | open the compose panel for the open session |
+| `⌘⇧⏎` | send the open session from anywhere |
 
 ### While annotating
 
@@ -126,8 +152,7 @@ defaults write com.gabe.annotation-station websiteContext -bool false
 | `⌫` | delete the selected mark |
 | `⌘Z` / `⌘⇧Z` | undo / redo |
 | `N` | save this screen and go capture another |
-| `⏎` | open the compose panel |
-| `⌘⏎` | send now, skipping compose |
+| `⏎` | send |
 | `⎋` | deselect, or discard this screen if nothing is selected |
 | `⌘⎋` | discard the whole session |
 
@@ -142,8 +167,7 @@ multi-monitor desk it's obvious which screen is frozen.
 
 A `Web / Claude` picker in the overlay toolbar, next to Send, decides where a session goes —
 built like the Box/Arrow tool picker so the two read as one set of controls. It's there rather
-than in the compose panel because `⌘⏎` sends without opening compose. The compose panel mirrors
-the same setting with the same picker.
+right next to Send, because that is the choice you make at the moment you send.
 
 **Claude Code** (the default) writes `prompt.md` — the annotated PNGs referenced by absolute
 path, each mark as a numbered line with its note, and per-mark crops where a crop adds
@@ -281,7 +305,6 @@ path — `zsh` has a `log` builtin that shadows the real one:
 | `App/` | delegate and state machine, menu bar, global hotkeys, toasts |
 | `Capture/` | ScreenCaptureKit capture, TCC helpers, the browser page probe |
 | `Overlay/` | the frozen full-screen window, drawing and hit-testing, HUD chrome, the screen glow |
-| `Compose/` | the instruction and notes panel |
 | `Session/` | the session model, disk store, renderer, and the two document composers |
 | `Hub/` | the Sessions window and the full-size viewer |
 | `Output/` | clipboard and auto-paste |
@@ -302,7 +325,6 @@ defaults write com.gabe.annotation-station debugHooks -bool true
 ```bash
 Scripts/debug.sh capture              # same as ⌘⇧A
 Scripts/debug.sh demo                 # drop three demo marks on the open overlay
-Scripts/debug.sh compose              # open the compose panel
 Scripts/debug.sh mode website|llm     # flip the send-mode picker
 Scripts/debug.sh snapshot out.png     # the app screenshots its own display, overlay included
 Scripts/debug.sh hub | view           # sessions window / full-size viewer

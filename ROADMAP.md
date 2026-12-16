@@ -24,9 +24,8 @@ per frame, and both stop when the overlay is ordered out or the user asks for re
 ## Feedback types (capture "modes")
 The same capture + marks pipeline, different packaging on send. A session carries a
 `CaptureMode`; a `Web / Claude` segmented picker in the overlay toolbar next to Send chooses it
-— so ⌘⏎, which skips the compose panel entirely, respects the choice — and the compose panel
-mirrors it with the same control. Both are built like the Box/Arrow tool picker, so the toolbar
-reads as one set of controls rather than a row of mixed widgets.
+right next to Send, built like the Box/Arrow tool picker so the toolbar reads as one set of
+controls rather than a row of mixed widgets.
 `finalize` writes the matching document. `prompt.md` is written in every mode so the hub's
 Copy Prompt always works.
 - **LLM feedback** (done): `prompt.md` with absolute PNG paths, pasted into Claude Code.
@@ -72,8 +71,14 @@ Copy Prompt always works.
 Opening a note presses the dictation app's record hotkey; ⏎ presses it again and holds the note
 open until the transcript is pasted in, then commits. Off until `voiceHotKey` is set in defaults,
 since VoiceInk exposes no URL scheme, no AppleScript and no CLI — its global hotkey is the only
-way in, and there is nothing sensible to guess. The compose panel's instruction field does not do
-this yet.
+way in, and there is nothing sensible to guess.
+
+## Removed
+- **Compose panel** (gone as of 0.3.0). It existed to add one overall instruction before sending,
+  but the per-mark notes carry the intent and dictation made them fast to write, so it was a
+  second place to type that nobody typed in. `⏎` now sends outright instead of opening it.
+  `Session.instruction` stays in the model: sessions on disk still have one, and the hub still
+  shows it for those.
 
 ## Polish backlog
 - Image pasteboard fallback if a target ever stops reading paths.

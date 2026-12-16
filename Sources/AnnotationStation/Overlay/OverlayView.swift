@@ -2,7 +2,6 @@ import AppKit
 
 protocol OverlayViewDelegate: AnyObject {
     func overlayMarksDidChange(_ view: OverlayView)
-    func overlayDidRequestCompose(_ view: OverlayView)
     func overlayDidRequestSendNow(_ view: OverlayView)
     func overlayDidChangeMode(_ view: OverlayView, to mode: CaptureMode)
     func overlayDidRequestNextScreen(_ view: OverlayView)
@@ -65,7 +64,6 @@ final class OverlayView: NSView {
         toolbar.onTool = { [weak self] in self?.tool = $0 }
         toolbar.onDiscard = { [weak self] in self.map { $0.delegate?.overlayDidRequestDiscardScreen($0) } }
         toolbar.onNext = { [weak self] in self.map { $0.delegate?.overlayDidRequestNextScreen($0) } }
-        toolbar.onCompose = { [weak self] in self.map { $0.delegate?.overlayDidRequestCompose($0) } }
         toolbar.onSend = { [weak self] in self.map { $0.delegate?.overlayDidRequestSendNow($0) } }
         toolbar.onMode = { [weak self] mode in
             guard let self else { return }
@@ -418,7 +416,7 @@ final class OverlayView: NSView {
 
         switch event.keyCode {
         case 36, 76: // return, keypad enter
-            if cmd { delegate?.overlayDidRequestSendNow(self) } else { delegate?.overlayDidRequestCompose(self) }
+            delegate?.overlayDidRequestSendNow(self)
             return
         case 53: // escape
             if cmd {
